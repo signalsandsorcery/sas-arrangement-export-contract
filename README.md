@@ -1,5 +1,7 @@
 # Signals & Sorcery arrangement export
 
+<a href="https://github.com/signalsandsorcery/studio"><img src="https://raw.githubusercontent.com/signalsandsorcery/studio/60cc73241a7406a4a0564e6053d763034f7464d7/sas-app/assets/icon.svg" alt="Blue Signals &amp; Sorcery Studio icon" width="96"></a>
+
 The documented, versioned format of the `export.json` that
 [Signals & Sorcery](https://signalsandsorcery.com) writes beside an arrangement export's audio.
 It gives the song's tempo, sections and layers in audio frames, the files, and, from 1.2, the
@@ -7,6 +9,8 @@ resolved score: bars, where each layer plays, and its notes. A tool that follows
 visual tool, a game engine, an analysis script) reads it instead of a project file.
 
 The format page: <https://signalsandsorcery.com/contract/arrangement-export/>
+
+[Format specification](export/SPEC.md) · [Validate an export](#validate-an-export) · [Studio](https://github.com/signalsandsorcery/studio) · [Grimoire](https://github.com/signalsandsorcery/grimoire-daw-engine)
 
 ## What's here
 
@@ -27,6 +31,8 @@ doesn't know, and refuses another major. Each export names its schema in `$schem
 version's schema is served at that URL.
 
 ## Validate an export
+
+Use Node.js 20 or later from a checkout of this repository.
 
 ```sh
 cd export/reader
