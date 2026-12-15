@@ -1,6 +1,8 @@
 # Signals & Sorcery arrangement export
 
-<a href="https://github.com/signalsandsorcery/studio"><img src="https://raw.githubusercontent.com/signalsandsorcery/studio/60cc73241a7406a4a0564e6053d763034f7464d7/sas-app/assets/icon.svg" alt="Blue Signals &amp; Sorcery Studio icon" width="96"></a>
+<p align="center">
+  <img src="docs/images/arrangement-export.png" alt="A clockwork press weaves punched music rolls into one written score" width="540">
+</p>
 
 The documented, versioned format of the `export.json` that
 [Signals & Sorcery](https://signalsandsorcery.com) writes beside an arrangement export's audio.
