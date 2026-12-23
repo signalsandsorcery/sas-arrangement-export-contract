@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { canonicalJson, payloadHash } from '../canonical.js';
-import { ExportReadError, lyricsPayloadOf, readExport, scorePayloadOf, validateExport } from '../read.js';
+import { ExportReadError, harmonyPayloadOf, lyricsPayloadOf, readExport, scorePayloadOf, validateExport } from '../read.js';
 import { knownSchemas, latestKnown } from '../schemas.js';
 import { barAt, beatToFrame, framesToSeconds, sectionAt, secondsToFrames } from '../time.js';
 import type { ExportFile, Score } from '../types.js';
@@ -29,7 +29,7 @@ describe('pickup bars (1.3)', () => {
     expect(e.pickup).toEqual({ bars: 2, startFrame: 0, lengthFrames: 192000, instanceId: e.sections[0].instanceId });
     expect(e.sections[0]).toMatchObject({ startFrame: 192000, firstBar: 1 });
     expect(e.bars!.slice(0, 3).map((b) => b.index)).toEqual([-1, 0, 1]);
-    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'absent' });
+    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'absent', harmony: 'absent' });
     const older = readExport(`${FIXTURES}examples/export-1.2.0-score.json`);
     expect(older.pickup).toBeNull();
   });
@@ -46,7 +46,7 @@ describe('lyrics (1.4)', () => {
       ['bridge', 0],
     ]);
     expect(e.sections[1].lyrics![0]).toBe('So let it rise, let it rise');
-    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'ok' });
+    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'ok', harmony: 'absent' });
     expect(e.hashes.lyrics).toBe((json(LYRICS) as ExportFile).lyricsHash);
     // A song without words: no lyrics on its sections, no lyricsHash.
     const plain = readExport(`${FIXTURES}${SCORED}`);
@@ -65,10 +65,35 @@ describe('lyrics (1.4)', () => {
   });
 });
 
+describe('harmony and the exporter (1.5)', () => {
+  const HARMONY = 'examples/export-1.5.0-harmony.json';
+
+  it('the reader gives the harmony and the exporter; harmonyHash recomputes; older files have neither', () => {
+    const e = readExport(`${FIXTURES}${HARMONY}`);
+    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'ok', harmony: 'ok' });
+    expect(e.hashes.harmony).toBe((json(HARMONY) as ExportFile).harmonyHash);
+    expect([e.harmony!.keyStatus, e.harmony!.key, e.harmony!.chords.length, e.harmony!.chords.filter((c) => c.symbol === null).length]).toEqual(['partial', { tonic: 'C', mode: 'major' }, 7, 1]);
+    expect(e.exporter).toMatchObject({ name: 'signals-and-sorcery' });
+    expect(e.exporter!.writes).toContain('harmony');
+    const older = readExport(`${FIXTURES}examples/export-1.4.0-lyrics.json`);
+    expect([older.harmony, older.exporter, older.hashes.harmony]).toEqual([null, null, null]);
+  });
+
+  it('a changed chord breaks harmonyHash and nothing else; a file whose harmony is gone cannot check it', () => {
+    const file = copy(json(HARMONY) as ExportFile);
+    file.score!.harmony!.chords[0].symbol = 'Cmaj7';
+    expect(validateExport(file)).toMatchObject({ ok: false, hashes: { timing: 'ok', score: 'ok', lyrics: 'ok', harmony: 'mismatch' } });
+    expect(validateExport(file).errors).toContain('/harmonyHash does not match the harmony');
+    const stripped = copy(json(HARMONY) as ExportFile);
+    delete stripped.score!.harmony;
+    expect(validateExport(stripped)).toMatchObject({ ok: true, hashes: { harmony: 'not-checkable' } });
+  });
+});
+
 describe('the schemas the reader knows', () => {
   it('every exact version in ../schema, oldest first; the newest 1.x is the latest', () => {
-    expect(knownSchemas().map((s) => s.version)).toEqual(['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0']);
-    expect(latestKnown().version).toBe('1.4.0');
+    expect(knownSchemas().map((s) => s.version)).toEqual(['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0']);
+    expect(latestKnown().version).toBe('1.5.0');
   });
 });
 
@@ -95,14 +120,14 @@ describe('every example export', () => {
     const e11 = readExport(`${FIXTURES}examples/export-1.1.0.json`);
     expect([e10.meterMap, e10.bars, e10.layers, e10.notes]).toEqual([null, null, null, undefined]);
     expect([e10.hashChecks, e11.hashChecks]).toEqual([
-      { timing: 'absent', score: 'absent', lyrics: 'absent' },
-      { timing: 'not-checkable', score: 'absent', lyrics: 'absent' },
+      { timing: 'absent', score: 'absent', lyrics: 'absent', harmony: 'absent' },
+      { timing: 'not-checkable', score: 'absent', lyrics: 'absent', harmony: 'absent' },
     ]);
   });
 
   it('1.2 with a score: both hashes rebuilt and equal; sections gain their scenes and bars; notes as objects, by frame', () => {
     const e = readExport(`${FIXTURES}${SCORED}`);
-    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'absent' });
+    expect(e.hashChecks).toEqual({ timing: 'ok', score: 'ok', lyrics: 'absent', harmony: 'absent' });
     expect(e.sections.map((s) => [s.sourceSceneId, s.firstBar, s.lengthBars])).toEqual([
       ['sc_a', 1, 4],
       ['sc_b', 5, 8],
@@ -135,6 +160,8 @@ describe('every semantic fixture: its hashes recompute with the reader\'s hash r
         expect(payloadHash(scorePayloadOf(x.score as Score, x.timingHash as string))).toBe(x.scoreHash);
         const lyrics = lyricsPayloadOf(x.score as Score);
         expect(lyrics === null ? undefined : payloadHash(lyrics)).toBe(x.lyricsHash);
+        const harmony = harmonyPayloadOf(x.score as Score);
+        expect(harmony === null ? undefined : payloadHash(harmony)).toBe(x.harmonyHash);
       } else {
         expect(payloadHash(x.timing)).toBe(x.timingHash);
         expect(payloadHash(x.arrangement)).toBe(x.arrangementHash);
@@ -190,7 +217,7 @@ describe('the version rule', () => {
 
   it('a higher minor is read against the newest schema known, with a warning; a lower minor against its own', () => {
     const newer = refused((e) => ((e.exportVersion = '1.9.0'), (e.someFutureField = { x: 1 })));
-    expect([newer.ok, newer.schemaVersion, newer.warnings.length]).toEqual([true, '1.4.0', 1]);
+    expect([newer.ok, newer.schemaVersion, newer.warnings.length]).toEqual([true, '1.5.0', 1]);
     expect(refused((e) => (e.exportVersion = '1.1.4'))).toMatchObject({ ok: true, schemaVersion: '1.1.0' });
     expect(refused((e) => delete e.exportVersion)).toMatchObject({ ok: true, version: '1.0.0', schemaVersion: '1.0.0' });
   });

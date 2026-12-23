@@ -85,6 +85,46 @@ export interface Score {
   /** 1.3: the pickup bars (song bars firstBar … 0); absent when none. */
   pickup?: { firstBar: number; bars: number; instanceId: string; sourceSceneId: string };
   layers: ScoreLayer[];
+  /** 1.5: the song's key and chords through time, as its scenes plan them. */
+  harmony?: Harmony;
+}
+
+/** 1.5: a key, as the scene spells it; mode lower-case. */
+export interface Key {
+  tonic: string;
+  mode: string;
+}
+
+/** 1.5: one chord event; every field but the place is null where no chord is known. */
+export interface ChordEvent {
+  section: string;
+  bar: number;
+  beat: number;
+  endBeat: number;
+  startFrame: number;
+  endFrame: number;
+  symbol: string | null;
+  root: string | null;
+  quality: string | null;
+  bass: string | null;
+  pitchClasses: number[] | null;
+}
+
+/** 1.5: SPEC.md "Harmony". */
+export interface Harmony {
+  source: 'scene-chords';
+  key: Key | null;
+  keyStatus: 'single' | 'partial' | 'changes' | 'unknown';
+  keyMap: Array<{ bar: number; beat: number; frame: number; key: Key | null }>;
+  chords: ChordEvent[];
+  tuning: { a4Hz: number; status: 'authored' | 'assumed' };
+}
+
+/** 1.5: the writer and the features it supports (SPEC.md "Exporter"). */
+export interface Exporter {
+  name: string;
+  version: string | null;
+  writes: string[];
 }
 
 /** 1.3: the song's pickup bars, before the first section, from frame 0. */
@@ -134,6 +174,10 @@ export interface ExportFile {
   scoreHash?: string;
   /** 1.4: present when the score carries the song's words. */
   lyricsHash?: string;
+  /** 1.5: present when the score carries harmony. */
+  harmonyHash?: string;
+  /** 1.5 */
+  exporter?: Exporter;
   score?: Score;
   sampleRate: number;
   lengthSeconds: number;
@@ -190,6 +234,8 @@ export interface HashChecks {
   score: HashCheck;
   /** 1.4 */
   lyrics: HashCheck;
+  /** 1.5 */
+  harmony: HashCheck;
 }
 
 export interface ReadExport {
@@ -216,8 +262,12 @@ export interface ReadExport {
   layers: Layer[] | null;
   /** Every layer's notes, when the score has them. */
   notes?: Note[];
+  /** 1.5: the score's harmony; null when the file has none (check `exporter` for whether its writer supports it). */
+  harmony: Harmony | null;
+  /** 1.5: who wrote the file and what it supports; null before 1.5. */
+  exporter: Exporter | null;
   files: FileEntry[];
-  hashes: { timing: string | null; arrangement: string | null; score: string | null; lyrics: string | null; audio: Array<{ file: string; kind: string; sha256: string }> };
+  hashes: { timing: string | null; arrangement: string | null; score: string | null; lyrics: string | null; harmony: string | null; audio: Array<{ file: string; kind: string; sha256: string }> };
   hashChecks: HashChecks;
   warnings: string[];
   /** The validated file. */

@@ -87,6 +87,12 @@ function info(path: string, json: boolean, io: Io): number {
     const lines = sung.reduce((n, sec) => n + sec.lyrics!.length, 0);
     io.out(`  lyrics: ${lines} line${lines === 1 ? '' : 's'} in ${sung.length} of ${e.sections.length} sections`);
   }
+  if (e.harmony) {
+    const hm = e.harmony;
+    const key = hm.key ? `${hm.key.tonic} ${hm.key.mode}` : 'no single key';
+    const unknown = hm.chords.filter((c) => c.symbol === null).length;
+    io.out(`  harmony: ${key} (${hm.keyStatus}) · ${hm.chords.length} chord event${hm.chords.length === 1 ? '' : 's'}${unknown ? `, ${unknown} unknown` : ''} · A4 = ${hm.tuning.a4Hz} Hz (${hm.tuning.status})`);
+  }
   if (e.layers) {
     const buckets = new Map<string, number>();
     for (const l of e.layers) buckets.set(l.bucket ?? 'other', (buckets.get(l.bucket ?? 'other') ?? 0) + 1);
@@ -97,7 +103,8 @@ function info(path: string, json: boolean, io: Io): number {
   for (const f of e.files) kinds.set(f.kind, (kinds.get(f.kind) ?? 0) + 1);
   io.out(`  files: ${e.files.length} (${[...kinds].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ')})`);
   const h = (x: string | null) => (x ? `${x.slice(0, 12)}…` : '—');
-  io.out(`  hashes: timing ${h(e.hashes.timing)} (${e.hashChecks.timing}) · arrangement ${h(e.hashes.arrangement)} · score ${h(e.hashes.score)} (${e.hashChecks.score})${e.hashes.lyrics ? ` · lyrics ${h(e.hashes.lyrics)} (${e.hashChecks.lyrics})` : ''}`);
+  io.out(`  hashes: timing ${h(e.hashes.timing)} (${e.hashChecks.timing}) · arrangement ${h(e.hashes.arrangement)} · score ${h(e.hashes.score)} (${e.hashChecks.score})${e.hashes.lyrics ? ` · lyrics ${h(e.hashes.lyrics)} (${e.hashChecks.lyrics})` : ''}${e.hashes.harmony ? ` · harmony ${h(e.hashes.harmony)} (${e.hashChecks.harmony})` : ''}`);
+  if (e.exporter) io.out(`  exporter: ${e.exporter.name}${e.exporter.version ? ` ${e.exporter.version}` : ''} · writes ${e.exporter.writes.join(', ')}`);
   for (const w of e.warnings) io.out(`  warning: ${w}`);
   return 0;
 }

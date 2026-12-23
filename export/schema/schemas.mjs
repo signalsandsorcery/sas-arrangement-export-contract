@@ -17,12 +17,13 @@ const numOrNull = { type: ['number', 'null'] };
 const nonEmpty = { type: 'string', minLength: 1 };
 const frame = { type: 'integer', minimum: 0 };
 
-/** Schema `version` (1.0.0, 1.1.0, 1.2.0, 1.3.0 or 1.4.0). */
+/** Schema `version` (1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0 or 1.5.0). */
 export function buildSchema(version) {
   const v11 = version !== '1.0.0';
   const v12 = v11 && version !== '1.1.0';
   const v13 = v12 && version !== '1.2.0';
   const v14 = v13 && version !== '1.3.0';
+  const v15 = v14 && version !== '1.4.0';
 
   const instance = {
     type: 'object',
@@ -248,6 +249,53 @@ export function buildSchema(version) {
   const curve = { type: 'string', description: 'SPEC.md "Fades": equalPower (default; also any unknown name), linear, exponential, sCurve.' };
   const fade = { type: 'object', required: ['frames', 'curve'], properties: { frames: frame, curve } };
   const drumClass = { enum: ['kick', 'snare', 'hat', 'perc', 'cymbal', 'unknown'] };
+  const key = {
+    type: 'object',
+    required: ['tonic', 'mode'],
+    properties: { tonic: { ...nonEmpty, description: 'As the scene spells it: C, F#, Bb …' }, mode: { ...nonEmpty, description: 'Lower-case: major, minor, dorian …' } },
+  };
+  const keyOrNull = { oneOf: [{ type: 'null' }, key] };
+  const harmony = {
+    type: 'object',
+    description: 'The song\'s key and chords through time, as its scenes plan them (SPEC.md "Harmony"); absent when the writer gave none.',
+    required: ['source', 'key', 'keyStatus', 'keyMap', 'chords', 'tuning'],
+    properties: {
+      source: { const: 'scene-chords', description: 'Each section\'s scene chord plan, tiled through its loop. Not detected from audio.' },
+      key: { ...keyOrNull, description: 'The song\'s one key when every section with a key agrees; null when it changes or none is known.' },
+      keyStatus: { enum: ['single', 'partial', 'changes', 'unknown'] },
+      keyMap: {
+        type: 'array',
+        minItems: 1,
+        items: { type: 'object', required: ['bar', 'beat', 'frame', 'key'], properties: { bar: songBar, beat: { type: 'number', minimum: 0 }, frame, key: keyOrNull } },
+      },
+      chords: {
+        type: 'array',
+        description: 'Contiguous from frame 0 to the last bar\'s end. symbol null = no chord known there.',
+        items: {
+          type: 'object',
+          required: ['section', 'bar', 'beat', 'endBeat', 'startFrame', 'endFrame', 'symbol', 'root', 'quality', 'bass', 'pitchClasses'],
+          properties: {
+            section: nonEmpty,
+            bar: songBar,
+            beat: { type: 'number', minimum: 0 },
+            endBeat: { type: 'number', exclusiveMinimum: 0 },
+            startFrame: frame,
+            endFrame: frame,
+            symbol: { type: ['string', 'null'] },
+            root: { type: ['string', 'null'] },
+            quality: { type: ['string', 'null'] },
+            bass: { type: ['string', 'null'] },
+            pitchClasses: { oneOf: [{ type: 'null' }, { type: 'array', items: { type: 'integer', minimum: 0, maximum: 11 } }] },
+          },
+        },
+      },
+      tuning: {
+        type: 'object',
+        required: ['a4Hz', 'status'],
+        properties: { a4Hz: { type: 'number', exclusiveMinimum: 0 }, status: { enum: ['authored', 'assumed'] } },
+      },
+    },
+  };
   const score = {
     type: 'object',
     description: 'The resolved score (SPEC.md "Score"): the timing maps, the bar grid, the sections and every layer as it plays.',
@@ -312,6 +360,7 @@ export function buildSchema(version) {
             },
           }
         : {}),
+      ...(v15 ? { harmony } : {}),
       layers: {
         type: 'array',
         items: {
@@ -417,6 +466,21 @@ export function buildSchema(version) {
           }
         : {}),
       ...(v12 ? { scoreHash: { ...hex64, description: 'SPEC.md "Change detection"; present with score.' }, score } : {}),
+      ...(v15
+        ? {
+            harmonyHash: { ...hex64, description: 'SPEC.md "Change detection"; present when the score carries harmony.' },
+            exporter: {
+              type: 'object',
+              description: 'Who wrote the file and what it can write (SPEC.md "Exporter"): a feature listed here but absent from the file means the song has none or the options left it out.',
+              required: ['name', 'version', 'writes'],
+              properties: {
+                name: nonEmpty,
+                version: { type: ['string', 'null'] },
+                writes: { type: 'array', items: nonEmpty, uniqueItems: true },
+              },
+            },
+          }
+        : {}),
       ...(v14 ? { lyricsHash: { ...hex64, description: 'SPEC.md "Change detection"; present when the score carries the song\'s words.' } } : {}),
       schema: { const: 'sas-arrangement-export/1' },
       renderedAt: { type: 'string', format: 'date-time', description: 'When the export started (UTC).' },
@@ -455,10 +519,11 @@ export const SCHEMA_FILES = {
   '1.2.0': 'sas-arrangement-export.v1.2.schema.json',
   '1.3.0': 'sas-arrangement-export.v1.3.schema.json',
   '1.4.0': 'sas-arrangement-export.v1.4.schema.json',
+  '1.5.0': 'sas-arrangement-export.v1.5.schema.json',
 };
 
 /** The latest 1.x. */
-export const LATEST_V1 = '1.4.0';
+export const LATEST_V1 = '1.5.0';
 export const ALIAS_FILE = 'sas-arrangement-export.v1.schema.json';
 
 /**

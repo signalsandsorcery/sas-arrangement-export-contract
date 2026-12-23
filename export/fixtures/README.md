@@ -15,7 +15,8 @@ A reader that resolves `doc` with `catalog` should arrive at `expected`.
 The `score-*.json` files (1.2) also hold `tracks`: each layer's role and its loop's notes, as
 the project stores them. Their `expected` is the timing hash, the resolved `score` (SPEC.md
 "Score") and its `scoreHash`. `score-lyrics-per-section.json` (1.4) also holds `sections`: each
-section's role and words as the app passes them, and `expected.lyricsHash`.
+section's role and words as the app passes them, and `expected.lyricsHash`. `score-harmony-follows-the-loop.json` (1.5) holds `scenes`: each scene's key and
+chord plan as the app passes them, and `expected.harmonyHash`.
 
 ## `consumers/`
 
@@ -51,5 +52,8 @@ Complete `export.json` files, each valid against the schema of the version it de
 - `export-1.3.0-pickup.json`: a song that starts on two pickup bars.
 - `export-1.4.0-lyrics.json`: a song with words. Each section has its role and lyrics, the
   instrumental bridge has none (`[]`), and the file has a `lyricsHash`.
+- `export-1.5.0-harmony.json`: the same song with its harmony. The verse and chorus plan their
+  chords in C major, the bridge has no plan (its chords and key are unknown, so `keyStatus` is
+  `partial`), and the file has a `harmonyHash` and an `exporter` block.
 
 Hashes of audio files and the engine are placeholders. Everything else is consistent.

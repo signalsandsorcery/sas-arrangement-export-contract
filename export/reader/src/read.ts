@@ -7,8 +7,9 @@
  *   minor only adds optional fields), with a warning; another major is refused.
  * - Validation: the JSON Schema of the file's version (bundled, no network),
  *   then the hashes the file carries that can be recomputed from it:
- *   `timingHash` and `scoreHash` when it has a score, and `lyricsHash` (1.4)
- *   when the score carries the song's words. (`arrangementHash`
+ *   `timingHash` and `scoreHash` when it has a score, `lyricsHash` (1.4)
+ *   when the score carries the song's words, and `harmonyHash` (1.5) when it
+ *   carries harmony. (`arrangementHash`
  *   covers loop positions an export doesn't carry, and audio hashes need the
  *   audio: neither is checked here.)
  */
@@ -64,7 +65,7 @@ function validatorFor(known: KnownSchema): Validate {
   return validate;
 }
 
-const NOT_CHECKED: HashChecks = { timing: 'not-checkable', score: 'not-checkable', lyrics: 'not-checkable' };
+const NOT_CHECKED: HashChecks = { timing: 'not-checkable', score: 'not-checkable', lyrics: 'not-checkable', harmony: 'not-checkable' };
 
 /** Validate a parsed export.json (see the module comment). Never throws. */
 export function validateExport(json: unknown): Validation {
@@ -108,6 +109,7 @@ export function validateExport(json: unknown): Validation {
   if (hashes.timing === 'mismatch') errors.push('/timingHash does not match the timing it covers');
   if (hashes.score === 'mismatch') errors.push('/scoreHash does not match the score');
   if (hashes.lyrics === 'mismatch') errors.push('/lyricsHash does not match the lyrics');
+  if (hashes.harmony === 'mismatch') errors.push('/harmonyHash does not match the harmony');
   return { ok: errors.length === 0, version, schemaVersion: known.version, errors, warnings, hashes };
 }
 
@@ -198,12 +200,15 @@ function resolve(file: ExportFile, v: Validation): ReadExport {
     sections,
     pickup: file.arrangement.pickup ? { ...file.arrangement.pickup } : null,
     layers,
+    harmony: score?.harmony ?? null,
+    exporter: file.exporter ? { ...file.exporter, writes: [...file.exporter.writes] } : null,
     files: file.files,
     hashes: {
       timing: file.timingHash ?? null,
       arrangement: file.arrangementHash ?? null,
       score: file.scoreHash ?? null,
       lyrics: file.lyricsHash ?? null,
+      harmony: file.harmonyHash ?? null,
       audio: file.files.map((f) => ({ file: f.file, kind: f.kind, sha256: f.sha256 })),
     },
     hashChecks: v.hashes,
@@ -267,6 +272,11 @@ export function lyricsPayloadOf(score: Score): unknown | null {
   return { v: 1, sections: score.sections.map((s) => ({ id: s.instanceId, lines: s.lyrics?.lines ?? [] })) };
 }
 
+/** The harmony payload (`harmonyHash`'s input, 1.5); null when the score carries none. */
+export function harmonyPayloadOf(score: Score): unknown | null {
+  return score.harmony ? { v: 1, harmony: score.harmony } : null;
+}
+
 /** Recompute the hashes a file carries that its own content covers. */
 export function checkHashes(file: ExportFile): HashChecks {
   const check = (claimed: string | undefined, payload: unknown | null): HashCheck =>
@@ -275,5 +285,6 @@ export function checkHashes(file: ExportFile): HashChecks {
     timing: check(file.timingHash, timingPayloadOf(file)),
     score: check(file.scoreHash, file.score && file.timingHash !== undefined ? scorePayloadOf(file.score, file.timingHash) : null),
     lyrics: check(file.lyricsHash, file.score ? lyricsPayloadOf(file.score) : null),
+    harmony: check(file.harmonyHash, file.score ? harmonyPayloadOf(file.score) : null),
   };
 }
