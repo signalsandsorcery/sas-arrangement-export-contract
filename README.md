@@ -12,7 +12,7 @@ visual tool, a game engine, an analysis script) reads it instead of a project fi
 
 The format page: <https://signalsandsorcery.com/contract/arrangement-export/>
 
-[Format specification](export/SPEC.md) · [Validate an export](#validate-an-export) · [Studio](https://github.com/signalsandsorcery/studio) · [Grimoire](https://github.com/signalsandsorcery/grimoire-daw-engine)
+[Format specification](export/SPEC.md) · [Validate an export](#validate-an-export) · [Lab](https://github.com/signalsandsorcery/studio) · [Grimoire](https://github.com/signalsandsorcery/grimoire-daw-engine)
 
 ## What's here
 
