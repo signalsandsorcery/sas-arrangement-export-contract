@@ -1,7 +1,7 @@
 # Signals & Sorcery arrangement export
 
 <p align="center">
-  <img src="docs/images/arrangement-export.png" alt="A clockwork press weaves punched music rolls into one written score" width="540">
+  <img src="docs/images/arrangement-export.png" alt="A clockwork press weaves punched music rolls into one written score" width="100%">
 </p>
 
 The documented, versioned format of the `export.json` that
