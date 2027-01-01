@@ -1,6 +1,6 @@
 # Notes for agents and contributors
 
-The `export.json` format that Studio writes beside an arrangement export: the specification, JSON Schemas, fixtures and a TypeScript reader with a command-line validator.
+The `export.json` format that Lab writes beside an arrangement export: the specification, JSON Schemas, fixtures and a TypeScript reader with a command-line validator.
 
 Read [README.md](README.md) first: it says what exists today and what is planned. Do not use or document a planned API.
 
