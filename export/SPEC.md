@@ -32,7 +32,7 @@ Everything here is stated from the code that writes and plays the export, not fr
   export was made under. It is **informational**: it moves for internal changes that never
   touch this format. Use `exportVersion` to decide whether you can read a file.
 
-A reader should accept every `1.x` file whose minor is at least the one it knows, ignore
+A reader should accept every `1.x` file, also one newer than itself, ignore
 properties it doesn't know, and refuse a major it doesn't know.
 
 ---

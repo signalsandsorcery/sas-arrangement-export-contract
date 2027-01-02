@@ -28,7 +28,7 @@ The format page: <https://signalsandsorcery.com/contract/arrangement-export/>
 
 `exportVersion` is the format's [semantic version](https://semver.org). A minor version only
 adds optional fields; a major one would change a meaning and is announced in the changelog
-first. A reader accepts every 1.x file whose minor is at least the one it knows, ignores what it
+first. A reader accepts every 1.x file, also one newer than itself, ignores what it
 doesn't know, and refuses another major. Each export names its schema in `$schema`, and every
 version's schema is served at that URL.
 
